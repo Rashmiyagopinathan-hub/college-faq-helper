@@ -14,13 +14,30 @@
 
     <form method="post">
         <label for="question">Your question</label>
-        <input id="question" name="question" value="{{ question }}" autofocus>
+
+        <input
+            id="question"
+            name="question"
+            value="{{ question }}"
+            placeholder="Ask a college-related question"
+            autofocus
+            required
+        >
+
         <button type="submit">Ask</button>
     </form>
 
     {% if question %}
     <section class="reply">
-        <p>You asked: {{ question }}</p>
+        <p><strong>You asked:</strong> {{ question }}</p>
+
+        {% if answer %}
+        <p><strong>Answer:</strong> {{ answer }}</p>
+        {% endif %}
+
+        {% if source %}
+        <p><strong>Source:</strong> {{ source }}</p>
+        {% endif %}
     </section>
     {% endif %}
 
