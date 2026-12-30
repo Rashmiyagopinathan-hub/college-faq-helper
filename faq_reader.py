@@ -21,6 +21,9 @@ COLLEGE_TOPICS = {
     "hostel": [
         "hostel", "visitor", "gate", "visiting"
     ],
+    "canteen": [
+        "canteen", "food", "cafeteria", "meal", "meals"
+    ],
     "certificate": [
         "bonafide", "certificate"
     ],
@@ -59,6 +62,7 @@ SYNONYMS = {
 
 def read_faq(path):
     """Read college FAQ information."""
+
     sections = []
 
     for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -67,6 +71,7 @@ def read_faq(path):
                 "title": line[3:],
                 "text": ""
             })
+
         elif sections and line.strip():
             sections[-1]["text"] += " " + line.strip()
 
@@ -75,6 +80,7 @@ def read_faq(path):
 
 def get_keywords(text):
     """Extract meaningful words and convert synonyms."""
+
     words = re.findall(r"[a-z]+", text.lower())
 
     return {
@@ -86,6 +92,7 @@ def get_keywords(text):
 
 def is_college_question(question):
     """Check whether a question relates to college topics."""
+
     question = question.lower()
 
     return any(
@@ -97,6 +104,7 @@ def is_college_question(question):
 
 def find_faq(question, sections):
     """Find the best matching FAQ section."""
+
     question_words = get_keywords(question)
 
     best_section = None
@@ -119,16 +127,23 @@ def find_faq(question, sections):
 
 
 if __name__ == "__main__":
+
     sections = read_faq("data/faq.md")
     question = input("Enter your question: ")
 
     if not is_college_question(question):
-        print("Sorry! We can only answer questions about college information.")
+        print(
+            "Sorry! We can only answer questions about college information."
+        )
+
     else:
         result = find_faq(question, sections)
 
         if result:
             print("Source:", result["title"])
             print("Answer:", result["text"])
+
         else:
-            print("Information not available. Please contact the college office.")
+            print(
+                "Information not available. Please contact the college office."
+            )

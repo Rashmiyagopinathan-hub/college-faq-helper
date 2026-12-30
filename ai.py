@@ -1,11 +1,11 @@
 
 import os
-import sys
 import json
 import requests
 
 from dotenv import load_dotenv
-from source_reader import read_official_sources
+from source_reader import search_relevant_source
+from faq_reader import is_college_question
 
 
 load_dotenv()
@@ -15,70 +15,76 @@ MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
+OUT_OF_SCOPE_MESSAGE = (
+    "Sorry! We can only answer questions about college information."
+)
+
+NOT_FOUND_MESSAGE = (
+    "Information not available. Please contact the college office."
+)
+
 
 def ask_college_ai(question):
-    """Answer a question using only official college source files."""
+    """Answer questions using official college information."""
 
+    # Step 1: Check whether the question is college-related.
+    if not is_college_question(question):
+        return {
+            "status": "OUT_OF_SCOPE",
+            "answer": OUT_OF_SCOPE_MESSAGE,
+            "source": ""
+        }
+
+    # Step 2: Check Gemini API key.
     if not API_KEY:
         raise ValueError("Gemini API key not found.")
 
-    sources = read_official_sources()
+    # Step 3: Find the relevant official source.
+    source = search_relevant_source(question)
 
-    if not sources:
-        raise ValueError("No official college sources found.")
+    if not source:
+        return {
+            "status": "NOT_FOUND",
+            "answer": NOT_FOUND_MESSAGE,
+            "source": ""
+        }
 
-    college_information = ""
+    college_information = (
+        f"SOURCE FILE: {source['filename']}\n"
+        f"{source['content']}"
+    )
 
-    for source in sources:
-        college_information += (
-            f"\n\nSOURCE FILE: {source['filename']}\n"
-            f"{source['content']}"
-        )
-
+    # Step 4: Send relevant information to Gemini.
     prompt = f"""
 You are an AI assistant for J.J. College of Engineering
 and Technology (JJCET).
 
-Your task is to answer questions about this college only.
-
-OFFICIAL COLLEGE INFORMATION:
-{college_information}
-
 STUDENT QUESTION:
 {question}
 
+RELEVANT OFFICIAL COLLEGE INFORMATION:
+{college_information}
+
 RULES:
 1. Answer only questions about JJCET.
-2. Use only the official information provided above.
-3. Never invent facts or use your general knowledge.
-4. If the question is unrelated to JJCET, use OUT_OF_SCOPE.
-5. If it is about JJCET but the answer is not in the
-   provided information, use NOT_FOUND.
-6. If the information is available, use ANSWER.
-7. Mention the source filename for an answer.
-8. Return valid JSON only. Do not use Markdown code fences.
+2. Use only the information provided above.
+3. Never invent facts.
+4. If the answer is available, use ANSWER.
+5. If the answer is unavailable, use NOT_FOUND.
+6. Mention the exact source filename for ANSWER.
+7. Return valid JSON only without Markdown code fences.
 
-Required JSON format:
-
+For an available answer:
 {{
     "status": "ANSWER",
     "answer": "Your answer",
-    "source": "library.md"
+    "source": "{source['filename']}"
 }}
 
 For unavailable information:
-
 {{
     "status": "NOT_FOUND",
     "answer": "Information not available. Please contact the college office.",
-    "source": ""
-}}
-
-For unrelated questions:
-
-{{
-    "status": "OUT_OF_SCOPE",
-    "answer": "Sorry! We can only answer questions about college information.",
     "source": ""
 }}
 """
@@ -113,6 +119,7 @@ For unrelated questions:
 
 
 if __name__ == "__main__":
+
     question = input("Enter your college question: ")
 
     try:
